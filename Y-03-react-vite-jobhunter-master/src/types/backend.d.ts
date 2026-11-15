@@ -150,6 +150,20 @@ export interface IResumeAiMatch {
     suggestions: string[];
 }
 
+export interface IAdminDashboardStats {
+    scope?: "SYSTEM" | "COMPANY";
+    companyName?: string;
+    totalUsers: number;
+    totalJobs: number;
+    activeJobs: number;
+    totalCompanies: number;
+    totalResumes: number;
+    pendingResumes: number;
+    reviewingResumes: number;
+    approvedResumes: number;
+    rejectedResumes: number;
+}
+
 export interface IPermission {
     id?: string;
     name?: string;

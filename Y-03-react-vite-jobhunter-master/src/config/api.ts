@@ -1,4 +1,4 @@
-import { IBackendRes, ICompany, IAccount, IUser, IModelPaginate, IGetAccount, IJob, IResume, IResumeAiMatch, IPermission, IRole, ISkill, ISubscribers } from '@/types/backend';
+import { IBackendRes, ICompany, IAccount, IUser, IModelPaginate, IGetAccount, IJob, IResume, IResumeAiMatch, IAdminDashboardStats, IPermission, IRole, ISkill, ISubscribers } from '@/types/backend';
 import axios from 'config/axios-customize';
 
 /**
@@ -172,6 +172,10 @@ export const callFetchResumeById = (id: string) => {
 
 export const callFetchResumeByUser = () => {
     return axios.post<IBackendRes<IModelPaginate<IResume>>>(`/api/v1/resumes/by-user`);
+}
+
+export const callFetchDashboardStats = () => {
+    return axios.get<IBackendRes<IAdminDashboardStats>>('/api/v1/dashboard/stats');
 }
 
 export const callAnalyzeResumeMatch = (fileName: string, jobId: string | number) => {

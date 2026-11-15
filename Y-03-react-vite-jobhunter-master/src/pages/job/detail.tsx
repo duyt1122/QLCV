@@ -19,6 +19,7 @@ import {
 import { convertSlug, getLocationName } from "@/config/utils";
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/vi';
 import ApplyModal from "@/components/client/modal/apply.modal";
 dayjs.extend(relativeTime);
 

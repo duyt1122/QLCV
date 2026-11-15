@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import vn.topcv.jobhunter.domain.Permission;
 import vn.topcv.jobhunter.domain.Role;
@@ -32,6 +33,7 @@ public class DatabaseInitializer implements CommandLineRunner {
 	}
 
 	@Override
+	@Transactional
 	public void run(String... args) throws Exception {
 		System.out.println(">>> START INIT DATABASE");
 		long countPermissions = this.permissionRepository.count();
@@ -115,6 +117,24 @@ public class DatabaseInitializer implements CommandLineRunner {
 			}
 
 			this.userRepository.save(adminUser);
+		}
+
+		Permission dashboardPermission = this.permissionRepository.findAll().stream()
+				.filter(permission -> "/api/v1/dashboard/stats".equals(permission.getApiPath())
+						&& "GET".equals(permission.getMethod()))
+				.findFirst()
+				.orElseGet(() -> this.permissionRepository.save(
+						new Permission("Get dashboard statistics", "/api/v1/dashboard/stats", "GET", "DASHBOARD")));
+		for (Role role : this.roleRepository.findDashboardEligibleRoles()) {
+			List<Permission> rolePermissions = role.getPermissions();
+			if (rolePermissions == null) {
+				rolePermissions = new ArrayList<>();
+				role.setPermissions(rolePermissions);
+			}
+			if (rolePermissions.stream().noneMatch(permission -> permission.getId() == dashboardPermission.getId())) {
+				rolePermissions.add(dashboardPermission);
+				this.roleRepository.save(role);
+			}
 		}
 
 		if (countPermissions > 0 && countRoles > 0 && countUsers > 0) {
