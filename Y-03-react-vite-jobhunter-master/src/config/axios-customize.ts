@@ -19,6 +19,14 @@ const instance = axiosClient.create({
 
 const mutex = new Mutex();
 const NO_RETRY_HEADER = 'x-no-retry';
+const AUTH_ENDPOINTS = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/register',
+    '/api/v1/auth/refresh',
+];
+
+const isAuthEndpoint = (url?: string) =>
+    AUTH_ENDPOINTS.includes(url?.split('?')[0] ?? '');
 
 const handleRefreshToken = async (): Promise<string | null> => {
     return await mutex.runExclusive(async () => {
@@ -29,7 +37,9 @@ const handleRefreshToken = async (): Promise<string | null> => {
 };
 
 instance.interceptors.request.use(function (config) {
-    if (typeof window !== "undefined" && window && window.localStorage && window.localStorage.getItem('access_token')) {
+    if (isAuthEndpoint(config.url)) {
+        delete config.headers.Authorization;
+    } else if (typeof window !== "undefined" && window && window.localStorage && window.localStorage.getItem('access_token')) {
         config.headers.Authorization = 'Bearer ' + window.localStorage.getItem('access_token');
     }
     if (!config.headers.Accept && config.headers["Content-Type"]) {
@@ -46,9 +56,12 @@ instance.interceptors.request.use(function (config) {
 instance.interceptors.response.use(
     (res) => res.data,
     async (error) => {
+        const requestUrl = error.config?.url?.split('?')[0];
         if (error.config && error.response
             && +error.response.status === 401
-            && error.config.url !== '/api/v1/auth/login'
+            && requestUrl !== '/api/v1/auth/login'
+            && requestUrl !== '/api/v1/auth/register'
+            && requestUrl !== '/api/v1/auth/refresh'
             && !error.config.headers[NO_RETRY_HEADER]
         ) {
             const access_token = await handleRefreshToken();
@@ -61,9 +74,17 @@ instance.interceptors.response.use(
         }
 
         if (
+            error.response
+            && (error.response.status === 400 || error.response.status === 401)
+            && requestUrl === '/api/v1/auth/refresh'
+        ) {
+            localStorage.removeItem('access_token');
+        }
+
+        if (
             error.config && error.response
             && +error.response.status === 400
-            && error.config.url === '/api/v1/auth/refresh'
+            && requestUrl === '/api/v1/auth/refresh'
             && location.pathname.startsWith("/admin")
         ) {
             const message = error?.response?.data?.error ?? "Có lỗi xảy ra, vui lòng login.";
