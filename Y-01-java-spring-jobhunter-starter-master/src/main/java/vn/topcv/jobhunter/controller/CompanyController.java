@@ -3,6 +3,7 @@ package vn.topcv.jobhunter.controller;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +20,8 @@ import vn.topcv.jobhunter.domain.Company;
 import vn.topcv.jobhunter.domain.response.ResultPaginationDTO;
 import vn.topcv.jobhunter.service.CompanyService;
 import vn.topcv.jobhunter.util.annotation.ApiMessage;
+import vn.topcv.jobhunter.util.error.IdInvalidException;
+import vn.topcv.jobhunter.util.error.PermissionException;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -37,9 +40,9 @@ public class CompanyController {
 
 	@GetMapping("/companies")
 	@ApiMessage("fetch companies")
-	public ResponseEntity<ResultPaginationDTO> getCompany(@Filter Specification<Company> spec, Pageable pageable) {
-
-		return ResponseEntity.ok(this.companyService.findAllCompany(spec, pageable));
+	public ResponseEntity<ResultPaginationDTO> getCompany(@Filter Specification<Company> spec, Pageable pageable,
+			@RequestParam(name = "mine", defaultValue = "false") boolean mine) throws PermissionException {
+		return ResponseEntity.ok(this.companyService.findAllCompany(spec, pageable, mine));
 	}
 
 	@GetMapping("companies/{id}")
@@ -51,13 +54,14 @@ public class CompanyController {
 	}
 
 	@DeleteMapping("companies/{id}")
-	public ResponseEntity<Void> deleteCompany(@PathVariable("id") Long id) {
+	public ResponseEntity<Void> deleteCompany(@PathVariable("id") Long id) throws PermissionException {
 		this.companyService.deleteACompany(id);
 		return ResponseEntity.ok().body(null);
 	}
 
 	@PutMapping("companies")
-	public ResponseEntity<Company> updateCompany(@Valid @RequestBody Company company) {
+	public ResponseEntity<Company> updateCompany(@Valid @RequestBody Company company)
+			throws PermissionException, IdInvalidException {
 		Company updateCompany = this.companyService.updateCompany(company);
 		return ResponseEntity.ok(updateCompany);
 	}

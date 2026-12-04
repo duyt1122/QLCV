@@ -8,5 +8,6 @@ import vn.topcv.jobhunter.domain.Company;
 
 @Repository
 public interface CompanyRepository extends JpaRepository<Company, Long>, JpaSpecificationExecutor<Company> {
+	Company findFirstByCreatedByOrderByIdAsc(String createdBy);
 
 }

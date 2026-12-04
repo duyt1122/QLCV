@@ -20,6 +20,8 @@ const JobPage = () => {
     const isFetching = useAppSelector(state => state.job.isFetching);
     const meta = useAppSelector(state => state.job.meta);
     const jobs = useAppSelector(state => state.job.result);
+    const userEmail = useAppSelector(state => state.account.user.email);
+    const roleName = useAppSelector(state => state.account.user.role.name);
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
 
@@ -137,47 +139,33 @@ const JobPage = () => {
             title: 'Actions',
             hideInSearch: true,
             width: 50,
-            render: (_value, entity, _index, _action) => (
-                <Space>
-                    < Access
-                        permission={ALL_PERMISSIONS.JOBS.UPDATE}
-                        hideChildren
-                    >
-                        <EditOutlined
-                            style={{
-                                fontSize: 20,
-                                color: '#ffa500',
-                            }}
-                            type=""
-                            onClick={() => {
-                                navigate(`/admin/job/upsert?id=${entity.id}`)
-                            }}
-                        />
-                    </Access >
-                    <Access
-                        permission={ALL_PERMISSIONS.JOBS.DELETE}
-                        hideChildren
-                    >
-                        <Popconfirm
-                            placement="leftTop"
-                            title={"Xác nhận xóa job"}
-                            description={"Bạn có chắc chắn muốn xóa job này ?"}
-                            onConfirm={() => handleDeleteJob(entity.id)}
-                            okText="Xác nhận"
-                            cancelText="Hủy"
-                        >
-                            <span style={{ cursor: "pointer", margin: "0 10px" }}>
-                                <DeleteOutlined
-                                    style={{
-                                        fontSize: 20,
-                                        color: '#ff4d4f',
-                                    }}
-                                />
-                            </span>
-                        </Popconfirm>
-                    </Access>
-                </Space >
-            ),
+            render: (_value, entity, _index, _action) => {
+                const canManage = roleName === "SUPER_ADMIN" || entity.createdBy === userEmail;
+                return canManage ? (
+                    <Space>
+                        <Access permission={ALL_PERMISSIONS.JOBS.UPDATE} hideChildren>
+                            <EditOutlined
+                                style={{ fontSize: 20, color: '#ffa500' }}
+                                onClick={() => navigate(`/admin/job/upsert?id=${entity.id}`)}
+                            />
+                        </Access>
+                        <Access permission={ALL_PERMISSIONS.JOBS.DELETE} hideChildren>
+                            <Popconfirm
+                                placement="leftTop"
+                                title={"Xác nhận xóa job"}
+                                description={"Bạn có chắc chắn muốn xóa job này ?"}
+                                onConfirm={() => handleDeleteJob(entity.id)}
+                                okText="Xác nhận"
+                                cancelText="Hủy"
+                            >
+                                <span style={{ cursor: "pointer", margin: "0 10px" }}>
+                                    <DeleteOutlined style={{ fontSize: 20, color: '#ff4d4f' }} />
+                                </span>
+                            </Popconfirm>
+                        </Access>
+                    </Space>
+                ) : null;
+            },
 
         },
     ];
@@ -197,6 +185,7 @@ const JobPage = () => {
 
         clone.page = clone.current;
         clone.size = clone.pageSize;
+        clone.mine = true;
 
         delete clone.current;
         delete clone.pageSize;

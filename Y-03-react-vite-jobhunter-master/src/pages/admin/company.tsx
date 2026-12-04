@@ -23,6 +23,8 @@ const CompanyPage = () => {
     const isFetching = useAppSelector(state => state.company.isFetching);
     const meta = useAppSelector(state => state.company.meta);
     const companies = useAppSelector(state => state.company.result);
+    const userEmail = useAppSelector(state => state.account.user.email);
+    const roleName = useAppSelector(state => state.account.user.role.name);
     const dispatch = useAppDispatch();
 
     const handleDeleteCompany = async (id: string | undefined) => {
@@ -98,48 +100,36 @@ const CompanyPage = () => {
             title: 'Actions',
             hideInSearch: true,
             width: 50,
-            render: (_value, entity, _index, _action) => (
-                <Space>
-                    < Access
-                        permission={ALL_PERMISSIONS.COMPANIES.UPDATE}
-                        hideChildren
-                    >
-                        <EditOutlined
-                            style={{
-                                fontSize: 20,
-                                color: '#ffa500',
-                            }}
-                            type=""
-                            onClick={() => {
-                                setOpenModal(true);
-                                setDataInit(entity);
-                            }}
-                        />
-                    </Access >
-                    <Access
-                        permission={ALL_PERMISSIONS.COMPANIES.DELETE}
-                        hideChildren
-                    >
-                        <Popconfirm
-                            placement="leftTop"
-                            title={"Xác nhận xóa company"}
-                            description={"Bạn có chắc chắn muốn xóa company này ?"}
-                            onConfirm={() => handleDeleteCompany(entity.id)}
-                            okText="Xác nhận"
-                            cancelText="Hủy"
-                        >
-                            <span style={{ cursor: "pointer", margin: "0 10px" }}>
-                                <DeleteOutlined
-                                    style={{
-                                        fontSize: 20,
-                                        color: '#ff4d4f',
-                                    }}
-                                />
-                            </span>
-                        </Popconfirm>
-                    </Access>
-                </Space >
-            ),
+            render: (_value, entity, _index, _action) => {
+                const canManage = roleName === "SUPER_ADMIN" || entity.createdBy === userEmail;
+                return canManage ? (
+                    <Space>
+                        <Access permission={ALL_PERMISSIONS.COMPANIES.UPDATE} hideChildren>
+                            <EditOutlined
+                                style={{ fontSize: 20, color: '#ffa500' }}
+                                onClick={() => {
+                                    setOpenModal(true);
+                                    setDataInit(entity);
+                                }}
+                            />
+                        </Access>
+                        <Access permission={ALL_PERMISSIONS.COMPANIES.DELETE} hideChildren>
+                            <Popconfirm
+                                placement="leftTop"
+                                title={"Xác nhận xóa company"}
+                                description={"Bạn có chắc chắn muốn xóa company này ?"}
+                                onConfirm={() => handleDeleteCompany(entity.id)}
+                                okText="Xác nhận"
+                                cancelText="Hủy"
+                            >
+                                <span style={{ cursor: "pointer", margin: "0 10px" }}>
+                                    <DeleteOutlined style={{ fontSize: 20, color: '#ff4d4f' }} />
+                                </span>
+                            </Popconfirm>
+                        </Access>
+                    </Space>
+                ) : null;
+            },
 
         },
     ];
@@ -149,7 +139,8 @@ const CompanyPage = () => {
         const q: any = {
             page: params.current,
             size: params.pageSize,
-            filter: ""
+            filter: "",
+            mine: true
         }
 
 

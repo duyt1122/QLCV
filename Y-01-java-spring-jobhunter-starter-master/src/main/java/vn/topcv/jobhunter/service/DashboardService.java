@@ -42,7 +42,10 @@ public class DashboardService {
 
 		Company company = currentUser.getCompany();
 		if (company == null) {
-			throw new IllegalStateException("Tài khoản HR chưa được liên kết với doanh nghiệp.");
+			company = this.companyRepository.findFirstByCreatedByOrderByIdAsc(currentUser.getEmail());
+		}
+		if (company == null) {
+			throw new IllegalStateException("Tài khoản HR chưa được gán hoặc chưa tạo doanh nghiệp.");
 		}
 		return this.getCompanyStats(company);
 	}

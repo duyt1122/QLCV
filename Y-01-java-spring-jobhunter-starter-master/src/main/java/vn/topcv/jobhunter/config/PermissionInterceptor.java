@@ -34,6 +34,12 @@ public class PermissionInterceptor implements HandlerInterceptor {
 		System.out.println(">>> httpMethod= " + httpMethod);
 		System.out.println(">>> requestURI= " + requestURI);
 
+		if ("GET".equals(httpMethod) && ("/api/v1/companies".equals(path)
+				|| "/api/v1/companies/{id}".equals(path) || "/api/v1/jobs".equals(path)
+				|| "/api/v1/jobs/{id}".equals(path))) {
+			return true;
+		}
+
 		// check permission
 
 		String email = SecurityUtil.getCurrentUserLogin().isPresent() == true ? SecurityUtil.getCurrentUserLogin().get()

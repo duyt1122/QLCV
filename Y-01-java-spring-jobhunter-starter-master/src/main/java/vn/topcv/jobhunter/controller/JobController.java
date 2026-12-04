@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.turkraft.springfilter.boot.Filter;
@@ -25,6 +26,7 @@ import vn.topcv.jobhunter.domain.response.job.ResUpdateJobDTO;
 import vn.topcv.jobhunter.service.JobService;
 import vn.topcv.jobhunter.util.annotation.ApiMessage;
 import vn.topcv.jobhunter.util.error.IdInvalidException;
+import vn.topcv.jobhunter.util.error.PermissionException;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -44,7 +46,8 @@ public class JobController {
 
 	@PutMapping("/jobs")
 	@ApiMessage("update a job")
-	public ResponseEntity<ResUpdateJobDTO> update(@Valid @RequestBody Job job) throws IdInvalidException {
+	public ResponseEntity<ResUpdateJobDTO> update(@Valid @RequestBody Job job)
+			throws IdInvalidException, PermissionException {
 		Optional<Job> currentOptional = this.jobService.fetchJobById(job.getId());
 		if (!currentOptional.isPresent()) {
 			throw new IdInvalidException("job not found");
@@ -54,18 +57,20 @@ public class JobController {
 
 	@GetMapping("/jobs")
 	@ApiMessage("get all jobs")
-	public ResponseEntity<ResultPaginationDTO> getAllJob(@Filter Specification<Job> spec, Pageable pageable) {
-		return ResponseEntity.status(HttpStatus.OK).body(this.jobService.fetchAll(spec, pageable));
+	public ResponseEntity<ResultPaginationDTO> getAllJob(@Filter Specification<Job> spec, Pageable pageable,
+			@RequestParam(name = "mine", defaultValue = "false") boolean mine) throws PermissionException {
+		return ResponseEntity.status(HttpStatus.OK).body(this.jobService.fetchAll(spec, pageable, mine));
 	}
 
 	@DeleteMapping("/jobs/{id}")
 	@ApiMessage("delete a job")
-	public ResponseEntity<Void> delete(@PathVariable("id") Long id) throws IdInvalidException {
+	public ResponseEntity<Void> delete(@PathVariable("id") Long id)
+			throws IdInvalidException, PermissionException {
 		Optional<Job> optionalJob = this.jobService.fetchJobById(id);
 		if (!optionalJob.isPresent()) {
 			throw new IdInvalidException("job not found");
 		}
-		this.jobService.delete(id);
+		this.jobService.delete(optionalJob.get());
 		return ResponseEntity.status(HttpStatus.OK).body(null);
 	}
 

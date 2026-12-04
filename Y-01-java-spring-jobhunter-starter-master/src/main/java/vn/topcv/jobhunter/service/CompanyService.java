@@ -13,24 +13,31 @@ import vn.topcv.jobhunter.domain.User;
 import vn.topcv.jobhunter.domain.response.ResultPaginationDTO;
 import vn.topcv.jobhunter.repository.CompanyRepository;
 import vn.topcv.jobhunter.repository.UserRepository;
+import vn.topcv.jobhunter.util.error.IdInvalidException;
+import vn.topcv.jobhunter.util.error.PermissionException;
 
 @Service
 public class CompanyService {
 
 	private final CompanyRepository companyRepository;
 	private final UserRepository userRepository;
+	private final OrganizationAccessService organizationAccessService;
 
-	public CompanyService(CompanyRepository companyRepository, UserRepository userRepository) {
+	public CompanyService(CompanyRepository companyRepository, UserRepository userRepository,
+			OrganizationAccessService organizationAccessService) {
 		this.companyRepository = companyRepository;
 		this.userRepository = userRepository;
+		this.organizationAccessService = organizationAccessService;
 	}
 
 	public Company createCompany(Company company) {
 		return this.companyRepository.save(company);
 	}
 
-	public ResultPaginationDTO findAllCompany(Specification<Company> spec, Pageable pageable) {
-		Page<Company> pCompany = this.companyRepository.findAll(spec, pageable);
+	public ResultPaginationDTO findAllCompany(Specification<Company> spec, Pageable pageable, boolean mine)
+			throws PermissionException {
+		Specification<Company> scopedSpec = this.organizationAccessService.scopeCompaniesToCreator(spec, mine);
+		Page<Company> pCompany = this.companyRepository.findAll(scopedSpec, pageable);
 		ResultPaginationDTO rs = new ResultPaginationDTO();
 		ResultPaginationDTO.Meta mt = new ResultPaginationDTO.Meta();
 
@@ -49,9 +56,10 @@ public class CompanyService {
 		return this.companyRepository.findById(id);
 	}
 
-	public Company updateCompany(Company company) {
-		Company currentCompany = getCompanyById(company.getId()).isPresent() ? getCompanyById(company.getId()).get()
-				: null;
+	public Company updateCompany(Company company) throws PermissionException, IdInvalidException {
+		Company currentCompany = this.companyRepository.findById(company.getId())
+				.orElseThrow(() -> new IdInvalidException("company not found"));
+		this.organizationAccessService.assertCanManageCompany(currentCompany);
 		currentCompany.setName(company.getName());
 		currentCompany.setDescription(company.getDescription());
 		currentCompany.setAddress(company.getAddress());
@@ -61,9 +69,10 @@ public class CompanyService {
 
 	}
 
-	public void deleteACompany(Long id) {
+	public void deleteACompany(Long id) throws PermissionException {
 		Optional<Company> com = this.companyRepository.findById(id);
 		if (com.isPresent()) {
+			this.organizationAccessService.assertCanManageCompany(com.get());
 			List<User> users = this.userRepository.findByCompany(com.get());
 			this.userRepository.deleteAll(users);
 		}

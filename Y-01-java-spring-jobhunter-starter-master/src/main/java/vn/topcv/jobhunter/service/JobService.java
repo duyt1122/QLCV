@@ -18,6 +18,7 @@ import vn.topcv.jobhunter.domain.response.job.ResUpdateJobDTO;
 import vn.topcv.jobhunter.repository.CompanyRepository;
 import vn.topcv.jobhunter.repository.JobRepository;
 import vn.topcv.jobhunter.repository.SkillRepository;
+import vn.topcv.jobhunter.util.error.PermissionException;
 
 @Service
 public class JobService {
@@ -25,12 +26,14 @@ public class JobService {
 	private final SkillRepository skillRepository;
 	private final JobRepository jobRepository;
 	private final CompanyRepository companyRepository;
+	private final OrganizationAccessService organizationAccessService;
 
 	public JobService(SkillRepository skillRepository, JobRepository jobRepository,
-			CompanyRepository companyRepository) {
+			CompanyRepository companyRepository, OrganizationAccessService organizationAccessService) {
 		this.jobRepository = jobRepository;
 		this.skillRepository = skillRepository;
 		this.companyRepository = companyRepository;
+		this.organizationAccessService = organizationAccessService;
 	}
 
 	public ResCreateJobDTO create(Job j) {
@@ -78,7 +81,8 @@ public class JobService {
 		return this.jobRepository.findById(id);
 	}
 
-	public ResUpdateJobDTO update(Job j, Job jobInDB) {
+	public ResUpdateJobDTO update(Job j, Job jobInDB) throws PermissionException {
+		this.organizationAccessService.assertCanManageJob(jobInDB);
 		// check skills
 		if (j.getSkills() != null) {
 			List<Long> reqSkills = j.getSkills().stream().map(x -> x.getId()).collect(Collectors.toList());
@@ -125,8 +129,10 @@ public class JobService {
 
 	}
 
-	public ResultPaginationDTO fetchAll(Specification<Job> spec, Pageable pageable) {
-		Page<Job> pageJob = this.jobRepository.findAll(spec, pageable);
+	public ResultPaginationDTO fetchAll(Specification<Job> spec, Pageable pageable, boolean mine)
+			throws PermissionException {
+		Specification<Job> scopedSpec = this.organizationAccessService.scopeJobsToCreator(spec, mine);
+		Page<Job> pageJob = this.jobRepository.findAll(scopedSpec, pageable);
 		ResultPaginationDTO rs = new ResultPaginationDTO();
 		ResultPaginationDTO.Meta mt = new ResultPaginationDTO.Meta();
 
@@ -143,8 +149,9 @@ public class JobService {
 
 	}
 
-	public void delete(long id) {
-		this.jobRepository.deleteById(id);
+	public void delete(Job job) throws PermissionException {
+		this.organizationAccessService.assertCanManageJob(job);
+		this.jobRepository.delete(job);
 	}
 
 }

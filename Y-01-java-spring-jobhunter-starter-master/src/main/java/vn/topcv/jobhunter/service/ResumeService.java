@@ -143,7 +143,7 @@ public class ResumeService {
 
 		meta.setPage(pageable.getPageNumber() + 1);
 		meta.setPageSize(pageable.getPageSize());
-		meta.setPageSize(pageResume.getTotalPages());
+		meta.setPages(pageResume.getTotalPages());
 		meta.setTotal(pageResume.getTotalElements());
 
 		ResultPaginationDTO rs = new ResultPaginationDTO();
